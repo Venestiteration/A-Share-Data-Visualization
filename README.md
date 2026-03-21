@@ -11,6 +11,13 @@
 - **回测引擎**：基于 Backtrader 的多股票回测系统
 - **实时数据**：通过腾讯/新浪财经 API 获取实时行情
 
+## 功能页面预览
+**股票筛选**
+<img width="1897" height="910" alt="image" src="https://github.com/user-attachments/assets/e13f0d14-874b-42ff-89a9-33b6a50b3a4a" />
+
+**逐笔成交**
+<img width="1911" height="890" alt="image" src="https://github.com/user-attachments/assets/c0789af5-7460-498c-9580-7b9315a912ec" />
+
 ## 项目结构
 
 ```
@@ -96,3 +103,4 @@ python main.py
 ## 免责声明
 
 本工具仅供学习和研究使用，不构成任何投资建议。股市有风险，投资需谨慎。
+
