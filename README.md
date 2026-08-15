@@ -1,106 +1,119 @@
-# A股选股辅助决策系统
+# A-Share-Data-Visualization
 
-基于技术指标的 A 股股票智能筛选与可视化分析工具。支持多策略筛选、逐笔成交分析、回测验证，以及通过 Streamlit 进行交互式数据可视化。
+> A 股选股辅助决策、技术指标分析、逐笔成交可视化与回测工具。/ A-share screening, technical-analysis, tick-visualization, and backtesting toolkit.
 
-## 功能特性
+仓库：<https://github.com/Venestiteration/A-Share-Data-Visualization>
 
-- **多策略筛选**：均线突破、MACD 金叉、RSI 超卖等预定义策略
-- **逐笔成交分析**：实时/历史逐笔数据可视化，买卖力量对比（集成 tick 级别数据功能）
-- **技术指标丰富**：MA、MACD、KDJ、RSI、布林带等 20+ 种指标
-- **可视化分析**：交互式 K 线图、技术指标图表、散点图、柱状图
-- **回测引擎**：基于 Backtrader 的多股票回测系统
-- **实时数据**：通过腾讯/新浪财经 API 获取实时行情
+## 中文说明
 
-## 功能页面预览
-**股票筛选**
-<img width="1897" height="910" alt="image" src="https://github.com/user-attachments/assets/e13f0d14-874b-42ff-89a9-33b6a50b3a4a" />
+### 项目简介
 
-**逐笔成交**
-<img width="1911" height="890" alt="image" src="https://github.com/user-attachments/assets/c0789af5-7460-498c-9580-7b9315a912ec" />
+项目提供 Streamlit Web UI 和 CLI：从 AkShare 获取股票列表，用腾讯/新浪行情接口取得 OHLCV，集中计算均线、MACD、KDJ、RSI、BOLL、成交量等指标，再按策略条件筛选股票；同时支持逐笔成交图表、CSV/XLSX 导出和 Backtrader 回测。
 
-## 项目结构
+### 核心流程
 
-```
-.
-├── app.py                  # Streamlit 可视化应用入口
-├── main.py                 # 命令行筛选入口
-├── initialize.py           # 数据获取与初始化
-├── calculate.py            # 技术指标计算
-├── condition.py            # 筛选条件定义
-├── strategy.py             # 策略组合定义
-├── filter.py               # 通用筛选引擎
-├── backtest.py             # 回测引擎
-├── requirements.txt        # Python 依赖
-├── libs/                   # 第三方开源库
-│   ├── Ashare.py           # A股行情数据 API (mpquant/Ashare)
-│   └── MyTT.py             # 技术指标库 (mpquant/MyTT)
-├── tests/                  # 测试与示例脚本
-│   ├── Demo1.py            # Ashare 基础用法示例
-│   ├── Demo2.py            # Ashare + MyTT 联合使用示例
-│   ├── demo_screening.py   # 筛选回测演示
-│   └── ...
-├── docs/                   # 文档
-│   └── 使用说明.md          # 详细使用说明
-└── data/                   # 数据目录
-    ├── tick_data/          # 逐笔成交历史数据
-    │   └── *_tick_data.xlsx
-    └── ...
+```text
+AkShare 股票列表
+  -> 腾讯行情 / 新浪 fallback
+  -> calculate.py 技术指标
+  -> strategy.py + condition.py 筛选
+  -> Streamlit 图表 / CSV / XLSX
+  -> Backtrader 回测与结果分析
 ```
 
-## 快速开始
+内置策略当前以源码为准：
 
-### 环境要求
+- `ma_breakout`：MA10/20/60 多头排列与向上条件。
+- `macd_cross`：MACD 金叉并站上 MA20。
+- `rsi_oversold`：RSI<30 且低于 MA60。
 
-- Python 3.8+
-- pip
+### 页面与目录
 
-### 安装依赖
+```text
+app.py                  Streamlit 筛选、个股分析、逐笔成交三页
+main.py                 CLI 批量筛选
+initialize.py           股票列表与代码处理
+calculate.py            技术指标
+condition.py/strategy.py 条件与策略
+filter.py               筛选与导出
+backtest.py             Backtrader 回测
+libs/Ashare.py/MyTT.py  行情和指标辅助库
+data/tick_data/         外部提供的逐笔数据目录
+tests/                  示例、调试与回测脚本
+```
+
+### 快速开始
 
 ```bash
-git clone https://github.com/Venestiteration/A-Share-Data-Visualization.git
-cd A-Share-Data-Visualization
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 启动 Web 应用
-
-```bash
 streamlit run app.py
 ```
 
-浏览器会自动打开 `http://localhost:8501`，即可使用可视化界面。
-
-### 命令行筛选
+CLI：
 
 ```bash
 python main.py
+python backtest.py
 ```
 
-## 可用策略
+历史逐笔页可读取 `data/tick_data/{code}_tick_data.xlsx`：每个日期放在一个 sheet，至少包含时间、价格、成交量及买卖方向字段。仓库默认不含行情数据，首次运行需要网络和 API 限流容忍度。
 
-| 策略 | 说明 | 条件 |
-|------|------|------|
-| `ma_breakout` | 均线突破 | 均线多头排列 + 均线向上 |
-| `macd_cross` | MACD 金叉 | MACD 金叉 + 价格在 20 日均线上 |
-| `rsi_oversold` | RSI 超卖 | RSI < 30 + 价格在 60 日均线下 |
+### 回测与限制
 
-## 技术指标
+- Backtrader 支持佣金、仓位、止损、止盈和定期筛选参数；结果只反映给定数据与参数，不构成实盘结论。
+- 行情接口使用 HTTP，部分请求没有 timeout；外部接口限流或字段变化会导致空表。
+- `filter.py` 当前存在重试计数覆盖问题，空数据可能触发约 310 秒等待；运行大规模扫描前应先修复。
+- `strategy.py` 中 MA breakout 的价格/放量条件被注释，和旧文档描述不完全一致；回测 rebalance 也只记录目标代码，未动态增删数据源。
+- `tests/test_screening_backtest.py` 的参数名与当前 `run_backtest` 签名不一致，不能直接当作通过证明。
+- 仅用于学习研究，不构成投资建议。
 
-支持的技术指标（基于 [MyTT](https://github.com/mpquant/MyTT)）：
+### STAR 项目介绍
 
-- **趋势类**：MA（移动均线）、EMA、SMA、MACD、DMI、TRIX
-- **震荡类**：RSI、KDJ、WR（威廉指标）、CCI、BIAS
-- **波动类**：BOLL（布林带）、ATR、VR
-- **其他**：PSY、BRAR、MTM、ROC、DPO、EMV
+- **问题背景**：A 股行情、指标和逐笔数据分散，人工筛选难以复用且缺少回测入口。
+- **任务目标**：把多源行情、组合条件、交互图表和策略回测放进一个可运行工具。
+- **关键行动**：封装腾讯/新浪 fallback，集中计算指标，提供三类筛选策略、逐笔成交图和 Backtrader 参数化回测。
+- **结果沉淀**：形成 Streamlit/CLI 双入口与 CSV/XLSX 导出；数据质量、限流和回测偏差仍需使用者自行评估。
 
-## 致谢
+## English
 
-- [Ashare](https://github.com/mpquant/Ashare) - A股实时行情数据 API
-- [MyTT](https://github.com/mpquant/MyTT) - 通达信/同花顺麦语言指标 Python 实现
-- [akshare](https://github.com/akfamily/akshare) - A股数据接口
-- [backtrader](https://github.com/mementum/backtrader) - 回测框架
+### Overview
 
-## 免责声明
+This project provides a Streamlit UI and CLI for A-share screening, indicator analysis, tick visualization, and Backtrader experiments. It retrieves stock lists through AkShare, uses Tencent/Sina market-data fallbacks, computes common indicators, applies composable strategies, and exports results to CSV/XLSX.
 
-本工具仅供学习和研究使用，不构成任何投资建议。股市有风险，投资需谨慎。
+### Current strategies
 
+- `ma_breakout`: bullish MA10/20/60 arrangement with upward conditions.
+- `macd_cross`: MACD golden cross and price above MA20.
+- `rsi_oversold`: RSI below 30 and below MA60.
+
+The app includes screening, single-stock analysis, and tick pages. Historical tick files use `data/tick_data/{code}_tick_data.xlsx` with one date per sheet; no market data is bundled.
+
+### Quick start
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+python main.py
+python backtest.py
+```
+
+Backtests expose commission, position, stop-loss, take-profit, and screening parameters. Treat outputs as data-dependent research, not live performance.
+
+### Limitations
+
+Public HTTP APIs may rate-limit or change fields; some requests lack timeouts. The screening retry counter can cause a long wait on empty data. The current MA strategy differs from older documentation, and rebalance does not dynamically attach or remove Cerebro feeds. One test still uses an outdated parameter name. Use the disclaimer and review data bias before drawing conclusions.
+
+### STAR summary
+
+- **Situation**: A-share market data and technical signals are fragmented across tools.
+- **Task**: Combine multi-source data, composable screening, interactive ticks, and backtesting.
+- **Action**: Added API fallback, centralized indicators, strategy conditions, Streamlit pages, exports, and Backtrader controls.
+- **Result**: A runnable research toolkit with CLI/UI entry points and explicit data, rate-limit, and backtest boundaries.
+
+## License
+
+MIT License. See the repository’s `LICENSE` file for the complete terms.
