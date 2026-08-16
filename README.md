@@ -44,6 +44,8 @@ tests/                  示例、调试与回测脚本
 
 ### 快速开始
 
+要求：Python 3.8+。项目默认需要联网访问 AkShare、腾讯或新浪行情接口；仓库不提供行情数据库，也不提供 `data/tick_data` 下的示例文件。
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -58,15 +60,21 @@ python main.py
 python backtest.py
 ```
 
-历史逐笔页可读取 `data/tick_data/{code}_tick_data.xlsx`：每个日期放在一个 sheet，至少包含时间、价格、成交量及买卖方向字段。仓库默认不含行情数据，首次运行需要网络和 API 限流容忍度。
+逐笔成交页需要自行准备 `data/tick_data/{code}_tick_data.xlsx`：每个交易日一个 sheet，至少包含时间、价格、成交量和买卖方向字段。无样例数据时可以先使用筛选和个股分析页面。
+
+可离线检查源码语法：
+
+```bash
+python -m compileall -q app.py backtest.py calculate.py condition.py filter.py initialize.py strategy.py libs tests
+```
 
 ### 回测与限制
 
 - Backtrader 支持佣金、仓位、止损、止盈和定期筛选参数；结果只反映给定数据与参数，不构成实盘结论。
 - 行情接口使用 HTTP，部分请求没有 timeout；外部接口限流或字段变化会导致空表。
-- `filter.py` 当前存在重试计数覆盖问题，空数据可能触发约 310 秒等待；运行大规模扫描前应先修复。
+- `filter.py` 对空数据最多重试 2 次，默认间隔 2 秒；行情服务限流时仍可能得到空表，应先用小股票池验证。
 - `strategy.py` 中 MA breakout 的价格/放量条件被注释，和旧文档描述不完全一致；回测 rebalance 也只记录目标代码，未动态增删数据源。
-- `tests/test_screening_backtest.py` 的参数名与当前 `run_backtest` 签名不一致，不能直接当作通过证明。
+- `tests/` 主要是示例/调试脚本，部分测试需要联网行情，不等同于完整 pytest 套件。
 - 仅用于学习研究，不构成投资建议。
 
 ### STAR 项目介绍
@@ -105,7 +113,7 @@ Backtests expose commission, position, stop-loss, take-profit, and screening par
 
 ### Limitations
 
-Public HTTP APIs may rate-limit or change fields; some requests lack timeouts. The screening retry counter can cause a long wait on empty data. The current MA strategy differs from older documentation, and rebalance does not dynamically attach or remove Cerebro feeds. One test still uses an outdated parameter name. Use the disclaimer and review data bias before drawing conclusions.
+Public HTTP APIs may rate-limit or change fields; some requests lack timeouts. Screening now retries empty responses briefly, but a data outage still produces an incomplete result. The current MA strategy differs from older documentation, and rebalance does not dynamically attach or remove Cerebro feeds. Tests are mostly network-dependent scripts rather than a complete pytest suite. Review data bias before drawing conclusions.
 
 ### STAR summary
 

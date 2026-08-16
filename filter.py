@@ -10,8 +10,8 @@ import time
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-def filter_stocks(stock_list, filter_conditions, count=30, frequency='1d', 
-                 end_date=None, max_stocks=None, delay=0.1):
+def filter_stocks(stock_list, filter_conditions, count=30, frequency='1d',
+                 end_date=None, max_stocks=None, delay=0.1, retry_delay=2.0):
     """
     通用股票筛选函数
     
@@ -23,6 +23,7 @@ def filter_stocks(stock_list, filter_conditions, count=30, frequency='1d',
         end_date: 结束日期
         max_stocks: 最大处理股票数量 (None表示全部)
         delay: 请求延迟时间(秒)，避免频繁请求
+        retry_delay: 空数据重试间隔(秒)
     
     Returns:
         list: 符合条件的股票列表，每个元素为 (code, name, details)
@@ -42,22 +43,24 @@ def filter_stocks(stock_list, filter_conditions, count=30, frequency='1d',
         
         logger.info(f"处理进度: {idx+1}/{len(stock_list)} - {code} {name}")
         
-        count = 0
+        history_count = count
+        attempt = 0
         # 获取股票数据
-        while True:
-            df = get_stock_data(code, count, frequency, end_date)
+        while attempt < 3:
+            df = get_stock_data(code, history_count, frequency, end_date)
             print(f"获取 {code} 数据 {len(df)} 条")
 
-            if count >= 3:  # 重试3次后放弃
-                logger.error(f"获取股票 {code} 数据失败，跳过...")
+            if not df.empty:
                 break
-            elif not df.empty:  # 如果有数据就跳出循环
-                break
-            else:
-                logger.warning(f"{code} 数据为空，300s 后重试...")
-                count += 1
-                time.sleep(310)
-        
+            attempt += 1
+            if attempt < 3:
+                logger.warning(f"{code} 数据为空，{retry_delay:g}s 后重试 ({attempt}/2)...")
+                time.sleep(retry_delay)
+
+        if df.empty:
+            logger.error(f"获取股票 {code} 数据失败，跳过...")
+            continue
+
         # 计算技术指标
         df = calculate_technical_indicators(df)
         # print('MA5:', df['MA5'].iloc[-1] if 'MA5' in df.columns else 'N/A',

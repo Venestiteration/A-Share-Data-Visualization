@@ -25,7 +25,7 @@ def test_screening_functionality():
             end_date=datetime(2025, 9, 19),
             test_stocks=None,  # 让系统自动选择
             use_screening=True,
-            max_initial_stocks=3
+            max_screening_stocks=3
         )
         if result:
             print(f"✓ 筛选策略测试成功，收益率: {result['total_return']:.2%}")
@@ -62,7 +62,7 @@ def test_screening_functionality():
             end_date=datetime(2025, 9, 19),
             test_stocks=None,
             use_screening=True,
-            max_initial_stocks=2
+            max_screening_stocks=2
         )
         if result:
             print(f"✓ MACD策略测试成功，收益率: {result['total_return']:.2%}")
