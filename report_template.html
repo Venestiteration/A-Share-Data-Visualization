@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>A股板块与概念筛选报告</title>
+  <style>
+    :root { --bg:#f4f6f9; --card:#fff; --text:#172033; --muted:#657086; --red:#c9363e; --green:#16845b; --blue:#3157d5; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; }
+    header { padding:34px 5vw; color:white; background:linear-gradient(120deg,#172554,#3157d5); }
+    header h1 { margin:0 0 8px; font-size:28px; }
+    header p { margin:0; opacity:.85; }
+    main { width:min(1380px,94vw); margin:24px auto 60px; }
+    section { background:var(--card); border-radius:12px; padding:22px; margin-bottom:20px; box-shadow:0 3px 18px #1f293714; }
+    h2 { margin-top:0; font-size:20px; }
+    .note { padding:12px 15px; border-left:4px solid #e5a930; background:#fff8e7; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; white-space:nowrap; }
+    th,td { padding:10px 12px; text-align:left; border-bottom:1px solid #e7eaf0; }
+    th { position:sticky; top:0; background:#f8f9fc; color:var(--muted); }
+    .up { color:var(--red); font-weight:650; }
+    .down { color:var(--green); font-weight:650; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+    article { border:1px solid #e4e8f0; border-radius:10px; padding:16px; }
+    article h3 { margin:0; font-size:18px; }
+    .meta { color:var(--muted); margin:3px 0 12px; }
+    .scores { display:flex; gap:8px; flex-wrap:wrap; }
+    .badge { background:#edf1ff; color:var(--blue); padding:3px 8px; border-radius:999px; }
+    .high { background:#fff0f0; color:var(--red); }
+    details { margin-top:12px; }
+    summary { cursor:pointer; color:var(--blue); font-weight:600; }
+    .analysis { white-space:pre-wrap; margin-top:10px; color:#394258; }
+    footer { text-align:center; color:var(--muted); margin-top:28px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>A股板块 / 概念极值筛选报告</h1>
+  <p>生成时间：{{ generated_at }} · 股票范围：60 / 30 开头 · 不含科创板及 ETF</p>
+</header>
+<main>
+  <section>
+    <div class="note">关注分数仅用于候选排序，不代表买入建议。“超跌”可能源于基本面恶化，必须结合公告、财报、估值和证伪条件复核。</div>
+  </section>
+  <section>
+    <h2>板块与概念多周期极值</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>周期</th><th>方向</th><th>排名</th><th>名称</th><th>区间涨跌幅</th></tr></thead>
+        <tbody>
+        {% for item in selections %}
+          <tr>
+            <td>{{ item.category_type }}</td><td>{{ item.period }}</td><td>{{ item.direction }}</td>
+            <td>{{ item.rank }}</td><td>{{ item.category_name }}</td>
+            <td class="{{ 'up' if item.return_pct >= 0 else 'down' }}">{{ '%.2f'|format(item.return_pct) }}%</td>
+          </tr>
+        {% else %}<tr><td colspan="6">暂无筛选数据</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% if portfolio_summary %}
+  <section>
+    <h2>二阶段估值汇总</h2>
+    <div class="analysis">{{ portfolio_summary }}</div>
+  </section>
+  {%endif %}
+  <section>
+    <h2>去重后的重点候选</h2>
+    <div class="cards">
+      {% for stock in stocks %}
+      <article>
+        <h3>{{ stock.name }}（{{ stock.code }}）</h3>
+        <div class="meta">命中：{{ stock.categories }}</div>
+        <div class="scores">
+          <span class="badge {{ 'high' if stock.attention_score >= 60 else '' }}">关注分 {{ '%.1f'|format(stock.attention_score) }}</span>
+          <span class="badge">超跌分 {{ '%.1f'|format(stock.oversold_score) }}</span>
+          <span class="badge">命中 {{ stock.hit_count }} 个主题</span>
+        </div>
+        <table>
+          <tr><th>最新价</th><th>RSI14</th><th>一年高点回撤</th><th>年化波动</th></tr>
+          <tr><td>{{ '%.2f'|format(stock.latest) }}</td><td>{{ '%.1f'|format(stock.rsi14) }}</td>
+              <td class="down">{{ '%.1f'|format(stock.drawdown_1y) }}%</td><td>{{ '%.1f'|format(stock.volatility_annual) }}%</td></tr>
+        </table>
+        <table>
+          <tr><th>真实价格</th><th>价格日期</th><th>当前估值</th><th>估值来源</th></tr>
+          <tr>
+            <td>{{ stock.current_price if stock.current_price is not none else '未知' }}</td>
+            <td>{{ stock.price_date if stock.price_date else '未知' }}</td>
+            <td>{{ stock.current_valuation_metric or 'UNKNOWN' }} {{ stock.current_valuation_value if stock.current_valuation_value is not none else '未知' }}</td>
+            <td>{{ stock.current_valuation_source if stock.current_valuation_source else '未知' }}</td>
+          </tr>
+        </table>
+        <table>
+          <tr><th>情景</th><th>估值指标</th><th>估值</th><th>目标价格</th></tr>
+          <tr><td>Bear</td><td>{{ stock.bear_valuation_metric or 'UNKNOWN' }}</td><td>{{ stock.bear_valuation_value if stock.bear_valuation_value is not none else '未知' }}</td><td>{{ stock.bear_target_price if stock.bear_target_price is not none else '未知' }}</td></tr>
+          <tr><td>Base</td><td>{{ stock.base_valuation_metric or 'UNKNOWN' }}</td><td>{{ stock.base_valuation_value if stock.base_valuation_value is not none else '未知' }}</td><td>{{ stock.base_target_price if stock.base_target_price is not none else '未知' }}</td></tr>
+          <tr><td>Bull</td><td>{{ stock.bull_valuation_metric or 'UNKNOWN' }}</td><td>{{ stock.bull_valuation_value if stock.bull_valuation_value is not none else '未知' }}</td><td>{{ stock.bull_target_price if stock.bull_target_price is not none else '未知' }}</td></tr>
+        </table>
+        {% if stock.valuation_basis %}<div class="meta">估值口径：{{ stock.valuation_basis }}</div>{% endif %}
+        <details open><summary>研究结论</summary><div class="analysis">{{ stock.analysis }}</div></details>
+      </article>
+      {% else %}<p>暂无符合条件的候选个股。</p>{% endfor %}
+    </div>
+  </section>
+  <footer>数据来自公开行情接口，可能存在延迟或缺失；报告仅供研究与观察，不构成投资建议。</footer>
+</main>
+</body>
+</html>

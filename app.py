@@ -35,6 +35,8 @@ from filter import screen_stocks
 # `import datetime` 会将 datetime 模块注入当前命名空间，覆盖 datetime 类
 from datetime import datetime
 
+from single_stock_page import main as single_stock_research_page
+
 # 逐笔成交分析模块
 import akshare as ak
 
@@ -751,22 +753,9 @@ def main():
                 help="扫描的股票数量越多，耗时越长"
             )
 
-        # 个股分析参数
+        # 个股研究参数由融合页面独立管理
         elif tab_mode == "📊 个股分析":
-            st.subheader("个股设置")
-            stock_list = load_stock_list()
-            if not stock_list.empty:
-                stock_options = {f"{row['code']} - {row['name']}": row['code']
-                                 for _, row in stock_list.iterrows()}
-                selected_stock = st.selectbox(
-                    "选择股票",
-                    options=list(stock_options.keys()),
-                    help="输入股票代码或名称搜索"
-                )
-                stock_code = stock_options[selected_stock]
-            else:
-                selected_stock = st.text_input("输入股票代码", "000001")
-                stock_code = selected_stock.strip()
+            st.caption("股票、历史区间及模型调用参数请在个股研究面板中设置。")
 
     # ========== 股票筛选页面 ==========
     if tab_mode == "🔍 股票筛选":
@@ -817,44 +806,7 @@ def main():
 
     # ========== 个股分析页面 ==========
     elif tab_mode == "📊 个股分析":
-        st.header("📊 个股技术分析")
-
-        st.markdown(f"**当前分析: {selected_stock}**")
-
-        df = fetch_stock_data(stock_code, data_count, '1d', end_date_str)
-
-        if df.empty:
-            st.warning("无法获取该股票数据，请检查股票代码或网络连接。")
-        else:
-            stock_name = selected_stock.split(" - ")[-1] if " - " in selected_stock else stock_code
-
-            show_stock_metrics(df, stock_code, stock_name)
-
-            st.divider()
-
-            st.subheader("K线走势图")
-            kline_fig = create_kline_chart(df, f"{stock_name} 日K线")
-            st.plotly_chart(kline_fig, use_container_width=True)
-
-            st.subheader("技术指标")
-            indicator_cols = st.columns(4)
-            selected_indicators = []
-            all_indicators = ['MACD', 'RSI', 'KDJ', 'BOLL']
-            for i, ind in enumerate(all_indicators):
-                with indicator_cols[i]:
-                    if st.checkbox(ind, value=(i < 3)):
-                        selected_indicators.append(ind)
-
-            if selected_indicators:
-                ind_fig = create_indicator_chart(df, selected_indicators)
-                st.plotly_chart(ind_fig, use_container_width=True)
-
-            with st.expander("📋 查看原始数据"):
-                st.dataframe(
-                    df.tail(30),
-                    use_container_width=True,
-                    height=400
-                )
+        single_stock_research_page()
 
     # ========== 逐笔成交分析页面 ==========
     elif tab_mode == "📊 逐笔成交":
