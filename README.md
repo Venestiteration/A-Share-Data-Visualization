@@ -1,7 +1,3 @@
-$$
-MI=-100\times SD\left(\Delta\ln(P_i/P_j)\right)
-$$
-
 # A-Share-Data-Visualization
 
 > A 股选股辅助决策、技术指标分析、逐笔成交可视化与回测工具。/ A-share screening, technical-analysis, tick-visualization, and backtesting toolkit.
